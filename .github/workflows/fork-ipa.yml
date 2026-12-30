@@ -1,0 +1,38 @@
+name: Fork IPA Build (PR17 Fix)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Setup build tools
+        run: brew install ldid xcbeautify
+
+      - name: Setup latest stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Build unsigned SideStore IPA
+        run: |
+          make -B build
+          make fakesign
+          make ipa
+
+      - name: Upload SideStore IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SideStore-unsigned-ipa
+          path: SideStore.ipa
+          if-no-files-found: error
